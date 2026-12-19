@@ -237,4 +237,7 @@ I set up Supabase, ran the backend and the app myself, and tested everything on 
 
 ## Submitted version
 
-Final submitted commit: **`<commit hash>`** (tagged `v2.0-final`)
+- App (StudyDeck): commit **`a508f62673a365a4ec7543e30909d4c16fac7ad7`** (tagged `v2.0-final`)
+- Backend (StudyDeckAPI): commit **`db0035791bfbff2f18dda1b52059bf7dd429dbed`** (tagged `v2.0-final`)
+
+The submitted ZIP contains these versions of both projects. The only commit after the app commit adds this section to the README.
