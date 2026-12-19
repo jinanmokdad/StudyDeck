@@ -2,10 +2,12 @@ import { router } from "expo-router";
 import AppScreen from "../components/AppScreen";
 import CourseworkForm from "../components/CourseworkForm";
 import { useCoursework } from "../context/CourseworkContext";
+import { useFeedback } from "../context/FeedbackContext";
 import { todayString } from "../utils/dates";
 
 export default function AddCourseworkScreen() {
-    const { addCoursework, courseNames, showMessage } = useCoursework();
+    const { addCoursework, courseNames } = useCoursework();
+    const { showMessage } = useFeedback();
 
     const emptyValues = {
         title: "",
@@ -18,12 +20,13 @@ export default function AddCourseworkScreen() {
     };
 
     async function handleAdd(data) {
-        const saved = await addCoursework(data);
-        if (saved) {
-            showMessage(`"${data.title}" added`);
+        // POST /coursework; the new item comes back from the database
+        const result = await addCoursework(data);
+        if (result.ok) {
+            showMessage(`"${result.item.title}" added`);
             router.back(); // back to the list, which now shows the new item
         }
-        return saved;
+        return result;
     }
 
     function cancel() {

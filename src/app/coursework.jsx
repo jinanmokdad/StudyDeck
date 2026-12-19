@@ -1,6 +1,6 @@
 import { router, Stack } from "expo-router";
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { RefreshControl, StyleSheet, Text, View } from "react-native";
 import AppButton from "../components/AppButton";
 import AppScreen from "../components/AppScreen";
 import CourseworkCard from "../components/CourseworkCard";
@@ -17,7 +17,15 @@ const FILTER_OPTIONS = ["All", ...STATUSES];
 
 // Home screen: the list of all coursework, with search and status filter.
 export default function CourseworkScreen() {
-    const { coursework, isLoading, loadError, retryLoading } = useCoursework();
+    const { coursework, isLoading, loadError, reloadCoursework } = useCoursework();
+    const [isRefreshing, setIsRefreshing] = useState(false);
+
+    // Pull down on the list to load it again from the API
+    async function refreshList() {
+        setIsRefreshing(true);
+        await reloadCoursework({ quiet: true });
+        setIsRefreshing(false);
+    }
 
     const isReady = !isLoading && !loadError;
 
@@ -78,15 +86,15 @@ export default function CourseworkScreen() {
             return (
                 <EmptyState
                     icon="cloud-offline-outline"
-                    title="Something went wrong"
+                    title="Could not load your coursework"
                     message={loadError}
                     actionText="Try again"
-                    onAction={retryLoading}
+                    onAction={() => reloadCoursework()}
                 />
             );
         }
 
-        // Nothing saved at all.
+        // The user has no coursework in the database.
         if (coursework.length === 0) {
             return (
                 <EmptyState
@@ -118,7 +126,7 @@ export default function CourseworkScreen() {
     }
 
     return (
-        <AppScreen>
+        <AppScreen refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={refreshList} />}>
             <Stack.Screen
                 options={{
                     headerRight: () => <HeaderIconButton icon="person-circle-outline" label="Open profile" onPress={openProfile} />,

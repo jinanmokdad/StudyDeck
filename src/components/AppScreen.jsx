@@ -4,7 +4,8 @@ import colors from "../constants/colors";
 // Wraps every screen: background colour, padding, scrolling,
 // and keeps form fields visible above the keyboard on iOS.
 // Set the "centered" prop to centre the content vertically (welcome screen).
-export default function AppScreen({ children, centered = false, contentStyle }) {
+// Pass a RefreshControl as "refreshControl" to allow pull-to-refresh.
+export default function AppScreen({ children, centered = false, contentStyle, refreshControl }) {
     return (
         <KeyboardAvoidingView
             style={styles.container}
@@ -14,6 +15,7 @@ export default function AppScreen({ children, centered = false, contentStyle }) 
             <ScrollView
                 contentContainerStyle={[styles.content, centered && styles.centered, contentStyle]}
                 keyboardShouldPersistTaps="handled"
+                refreshControl={refreshControl}
             >
                 {children}
             </ScrollView>

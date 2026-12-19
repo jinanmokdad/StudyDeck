@@ -3,10 +3,12 @@ import AppScreen from "../../components/AppScreen";
 import CourseworkForm from "../../components/CourseworkForm";
 import EmptyState from "../../components/EmptyState";
 import { useCoursework } from "../../context/CourseworkContext";
+import { useFeedback } from "../../context/FeedbackContext";
 
 export default function EditCourseworkScreen() {
     const { id } = useLocalSearchParams();
-    const { getCourseworkById, updateCoursework, courseNames, showMessage } = useCoursework();
+    const { getCourseworkById, updateCoursework, courseNames } = useCoursework();
+    const { showMessage } = useFeedback();
     const item = getCourseworkById(id);
 
     function goBack() {
@@ -43,12 +45,13 @@ export default function EditCourseworkScreen() {
     };
 
     async function handleSave(data) {
-        const saved = await updateCoursework(item.id, data);
-        if (saved) {
+        // PATCH /coursework/:id
+        const result = await updateCoursework(item.id, data);
+        if (result.ok) {
             showMessage("Changes saved");
             goBack(); // back to Details, which shows the updated values
         }
-        return saved;
+        return result;
     }
 
     return (

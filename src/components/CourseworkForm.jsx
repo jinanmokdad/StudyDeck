@@ -14,8 +14,8 @@ import OptionPicker from "./OptionPicker";
 //   initialValues     - starting values for every field (strings)
 //   submitText        - label of the save button ("Add coursework" / "Save changes")
 //   courseSuggestions - existing course names the user can tap to fill the Course field
-//   onSubmit          - async callback; receives the validated data and
-//                       returns true if it was saved, false if saving failed
+//   onSubmit          - async callback; receives the validated data and returns
+//                       { ok: true } or { ok: false, error, fieldErrors } from the API
 //   onCancel          - callback for the Cancel button
 export default function CourseworkForm({ initialValues, submitText, courseSuggestions = [], onSubmit, onCancel }) {
     const [values, setValues] = useState(initialValues);
@@ -41,11 +41,14 @@ export default function CourseworkForm({ initialValues, submitText, courseSugges
 
         setErrors({});
         setIsSaving(true);
-        const saved = await onSubmit(result.data);
+        const outcome = await onSubmit(result.data);
         setIsSaving(false);
 
-        if (!saved) {
-            setSaveError("Could not save your changes. Please try again.");
+        // The server validates again with Zod; show its messages too
+        // (for example a duplicate title in the same course).
+        if (!outcome.ok) {
+            setErrors(outcome.fieldErrors ?? {});
+            setSaveError(outcome.error ?? "Could not save your changes. Please try again.");
         }
     }
 

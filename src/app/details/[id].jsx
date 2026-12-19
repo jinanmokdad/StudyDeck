@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import AppButton from "../../components/AppButton";
 import AppScreen from "../../components/AppScreen";
@@ -11,14 +11,38 @@ import StatusBadge from "../../components/StatusBadge";
 import colors from "../../constants/colors";
 import { TYPE_ICONS } from "../../constants/coursework";
 import { useCoursework } from "../../context/CourseworkContext";
+import { useFeedback } from "../../context/FeedbackContext";
 import { daysUntil, formatDate, getDueLabel } from "../../utils/dates";
 
-// Details of one coursework item. Only the id is passed in the URL;
-// the item itself is read from shared state, so edits show up here too.
+// Details of one coursework item. Only the id is passed in the URL.
+// The screen asks the API for the latest version (GET /coursework/:id)
+// and reads it from shared state, so edits show up here and in the list.
 export default function DetailsScreen() {
     const { id } = useLocalSearchParams();
-    const { getCourseworkById, updateCoursework, deleteCoursework, isLoading, showMessage } = useCoursework();
+    const { getCourseworkById, refreshCourseworkItem, updateCoursework, deleteCoursework } = useCoursework();
+    const { showMessage } = useFeedback();
     const item = getCourseworkById(id);
+
+    // Loading the item from the API; only shows a spinner if we have nothing to show yet
+    const [isFetching, setIsFetching] = useState(true);
+    const [fetchError, setFetchError] = useState("");
+
+    useEffect(() => {
+        let active = true;
+        async function load() {
+            setIsFetching(true);
+            setFetchError("");
+            const result = await refreshCourseworkItem(id);
+            if (!active) return;
+            if (!result.ok && result.status !== 404 && result.status !== 403) {
+                setFetchError(result.error);
+            }
+            setIsFetching(false);
+        }
+        load();
+        return () => { active = false; };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [id]);
 
     const [showDeleteDialog, setShowDeleteDialog] = useState(false);
     const [isDeleting, setIsDeleting] = useState(false);
@@ -41,12 +65,12 @@ export default function DetailsScreen() {
     async function moveToNextStatus() {
         const nextStatus = item.status === "To do" ? "In progress" : item.status === "In progress" ? "Done" : "To do";
         setIsUpdatingStatus(true);
-        const saved = await updateCoursework(item.id, { status: nextStatus });
+        const result = await updateCoursework(item.id, { status: nextStatus });
         setIsUpdatingStatus(false);
-        if (saved) {
+        if (result.ok) {
             showMessage(`Status changed to ${nextStatus}`);
         } else {
-            showMessage("Could not change the status. Please try again.", "error");
+            showMessage(result.error, "error");
         }
     }
 
@@ -57,20 +81,35 @@ export default function DetailsScreen() {
 
     async function confirmDelete() {
         setIsDeleting(true);
-        const deleted = await deleteCoursework(item.id);
+        const title = item.title;
+        const result = await deleteCoursework(item.id);
         setIsDeleting(false);
         setShowDeleteDialog(false);
 
-        if (deleted) {
-            showMessage(`"${item.title}" deleted`);
+        if (result.ok) {
+            showMessage(`"${title}" deleted`);
             goBackToList();
         } else {
-            setDeleteError("Could not delete this item. Please try again.");
+            setDeleteError(result.error);
         }
     }
 
-    if (isLoading) {
-        return <AppScreen><LoadingView /></AppScreen>;
+    if (!item && isFetching) {
+        return <AppScreen><LoadingView message="Loading details..." /></AppScreen>;
+    }
+
+    if (!item && fetchError) {
+        return (
+            <AppScreen>
+                <EmptyState
+                    icon="cloud-offline-outline"
+                    title="Could not load this item"
+                    message={fetchError}
+                    actionText="Back to my coursework"
+                    onAction={goBackToList}
+                />
+            </AppScreen>
+        );
     }
 
     if (!item) {
@@ -79,7 +118,7 @@ export default function DetailsScreen() {
                 <EmptyState
                     icon="alert-circle-outline"
                     title="Coursework not found"
-                    message="This item may have been deleted."
+                    message="It may have been deleted, or it belongs to another account."
                     actionText="Back to my coursework"
                     onAction={goBackToList}
                 />
