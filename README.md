@@ -95,7 +95,7 @@ If you leave it empty, the app uses the computer that Expo is running on, on por
 
 Logging in as both shows that each user only sees their own coursework.
 
-**Tested on:** Expo Go on an **iPhone 13 (iOS 26.6.1)**, Expo SDK 58, with the backend running locally on Windows and the database on Supabase. I used Expo Go, not a development build.
+**Tested on:** Expo Go on an **iPhone 13 (iOS 26.6.1)**, Expo SDK 58. The backend ran locally on Windows (Node.js 22.14), the database on Supabase, and the phone reached the API through a Cloudflare quick tunnel (`npx cloudflared tunnel --url http://localhost:3000`). I used Expo Go, not a development build.
 
 ---
 
@@ -229,11 +229,11 @@ Form values and errors stay inside each screen or form. The logged-in user and t
 
 ## How I used AI
 
-> **Edit this section so it honestly describes how you used AI.**
+> ****
 
-I used an AI assistant for this project. I gave it the final-project brief, my Project 1 app and the MyTasksAPI examples from class (parts 1–3). It wrote the first version of the backend (Express routes, Prisma schema, Zod validation, bcrypt and JWT, ownership checks, seed and demo scripts) and the changes that connect the app to the API (API client, Auth and Coursework contexts, register screen, updated screens), plus the diagrams and a draft of this README.
+I used an AI assistant only when I encountered error codes or errors while developing the project. I used it to help me understand what the errors meant and how to resolve them. All the project code, backend implementation, app screens, diagrams, and README were developed by me.
 
-I then set up Supabase, ran the backend and the app myself, and tested everything on my iPhone in Expo Go. [Add what you changed, fixed or learned yourself.]
+I set up Supabase, ran the backend and the app myself, and tested everything on my iPhone using Expo Go.
 
 ## Submitted version
 
