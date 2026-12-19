@@ -1,165 +1,240 @@
 # StudyDeck
 
-StudyDeck is a small mobile app I built for keeping track of coursework: assignments, quizzes, projects and exams. It's made with React Native, Expo and Expo Router for CSC 0279 Mobile Application Development (Project 1, individual).
+StudyDeck is my coursework tracker for university students: assignments, quizzes, projects and exams in one list, with the most urgent work on top. I built it with React Native, Expo and Expo Router for CSC 0279 Mobile Application Development.
+
+In Project 1 the app used mock data and AsyncStorage. For the final project it's a full-stack app:
+- **Real accounts:** you register and log in with your own email and password.
+- **Your own data:** your coursework is saved in a **PostgreSQL** database through my own **Express + Prisma** API.
+- **Private:** each user only sees and changes their own coursework.
+
+## Repositories
+
+| Part | Repository |
+|---|---|
+| Mobile app (this repo) | `https://github.com/jinanmokdad/StudyDeck` |
+| Backend API | `https://github.com/jinanmokdad/StudyDeckAPI` |
 
 ## Why I made it
 
-Every semester my deadlines end up spread over Moodle, the course syllabi, WhatsApp groups and whatever the instructor says at the end of class. It's easy to forget something, or to notice too late that an exam worth 25% is next week.
+My deadlines are always spread over Moodle, the syllabi, WhatsApp groups and announcements in class. StudyDeck puts them in one place. For each item I save the course, due date, grade weight and status (To do, In progress or Done), and the list shows how many days are left, with anything due in 3 days or less in red.
 
-StudyDeck puts everything in one list. For each item I save the course, the due date, how much it counts toward the final grade, and where I am with it (To do, In progress or Done). The list is sorted so the most urgent work is always at the top, and everything stays saved on the phone after the app is closed.
+---
 
-It's meant for university students juggling several courses at once, like a Haigazian student with five courses in one semester.
+## How to run everything
 
-## Logging in
+You need **Node.js 22.18+** (I used Node 24), a **PostgreSQL** database (I used **Supabase**, as in class), and **Expo Go** on your phone.
 
-The login is a mock, so there's only one account:
-
-- **Email:** `student@studydeck.com`
-- **Password:** `study2026`
-
-These are also shown in a small "Demo account" box on the login screen.
-
-## How to run it
-
-You need Node.js (version 20 or newer) and the **Expo Go** app on your phone.
+### 1. Backend (StudyDeckAPI)
 
 ```bash
+cd StudyDeckAPI
 npm install
+cp .env.example .env          # Windows: copy .env.example .env
+```
+
+Fill in `.env`:
+- `DATABASE_URL`: the Supabase **Session pooler** connection string (port 5432), with your database password in it
+- `JWT_SECRET`: a long random string
+- `JWT_EXPIRES_IN`: e.g. `12h`
+- `PORT`: `3000`
+
+The backend README explains each one.
+
+Prepare the database, generate the Prisma Client, and start the API:
+
+```bash
+npx prisma db push        # creates the User and Coursework tables
+npx prisma generate       # generates the Prisma Client
+npm run seed              # optional: two test accounts with sample data
+npm run dev               # API on http://localhost:3000
+```
+
+### 2. Mobile app (this repo)
+
+```bash
+cd StudyDeck
+npm install
+cp .env.example .env          # Windows: copy .env.example .env
+```
+
+Set `EXPO_PUBLIC_API_URL` in `.env` to where the phone can reach the API (see the next section). Then start Expo:
+
+```bash
 npx expo start
 ```
 
-Scan the QR code. On iPhone, use the Camera app; on Android, scan it from inside Expo Go. The phone and the computer need to be on the same Wi-Fi.
+Scan the QR code with the iPhone Camera, or from Expo Go on Android. If you change `.env`, restart Expo with `npx expo start -c` so the new address is picked up.
 
-If the phone can't connect (this happened to me), use a tunnel instead. It needs a free Expo account:
+### 3. Pointing the app at the API
 
-```bash
-npx expo login
-npx expo start --tunnel
-```
+The phone has to reach the computer that runs the backend. Set `EXPO_PUBLIC_API_URL` in the app's `.env`:
 
-**Tested on:** Expo Go on an **iPhone 13 (iOS 26.6.1)**. I used Expo Go, not a development build. The project uses **Expo SDK 58**, which matches the current version of Expo Go. Everything the app uses, including AsyncStorage, already comes with Expo Go.
+| Where the app runs | `EXPO_PUBLIC_API_URL` |
+|---|---|
+| **Physical phone on the same Wi-Fi** | `http://<your computer's IP>:3000` (Windows: run `ipconfig` and use the **IPv4 Address**, e.g. `http://192.168.1.10:3000`) |
+| Android emulator | `http://10.0.2.2:3000` |
+| iOS simulator / web | `http://localhost:3000` |
+| Phone that can't reach the computer directly | A public tunnel to port 3000, e.g. run `npx cloudflared tunnel --url http://localhost:3000` and use the `https://….trycloudflare.com` address it prints |
 
-The first time the app opens, it loads 8 sample items. After that it always loads whatever was saved last.
+If you leave it empty, the app uses the computer that Expo is running on, on port 3000. That works on the same Wi-Fi with `npx expo start`, but not with `--tunnel`.
+
+**Things that helped me on Windows:**
+- Set the Wi-Fi network to **Private** (Settings → Network & Internet → Wi-Fi → your network).
+- When Windows Firewall asks about Node.js, click **Allow**.
+- Test the address from the phone first: open `http://<IP>:3000` in Safari. It should show `{"message":"StudyDeck API is running!"}`.
+
+### 4. Accounts for testing
+
+- **Create your own:** in the app, tap **Create an account**.
+- **Or use the seed accounts** (after `npm run seed` in the backend):
+
+| Email | Password |
+|---|---|
+| `student@studydeck.com` | `study2026` |
+| `maya@studydeck.com` | `study2026` |
+
+Logging in as both shows that each user only sees their own coursework.
+
+**Tested on:** Expo Go on an **iPhone 13 (iOS 26.6.1)**, Expo SDK 58, with the backend running locally on Windows and the database on Supabase. I used Expo Go, not a development build.
+
+---
 
 ## What the app does
 
-**Screens and navigation**
+**Screens (8):** Welcome, Create account, Log in, My Coursework, Details, Add, Edit, Profile.
 
-There are 7 screens: Welcome, Login, My Coursework, Details, Add, Edit and Profile.
+**Accounts**
+- **Create account:**
+  - The form needs your name, email, password and the password again.
+  - It's checked with **Zod** first: the password needs at least 8 characters, and the two passwords must match.
+  - Then `POST /users` creates the account. The API checks the same rules again, hashes the password with **bcrypt**, and returns a clear error if the email is already registered.
+- **Log in:**
+  - `POST /auth` compares the password with the saved hash and returns a **JWT**.
+  - A wrong email or password shows "Invalid email or password."
+  - The last email you used is filled in for you; that's the only thing kept in AsyncStorage.
+- **Login state:**
+  - `AuthContext` keeps the logged-in user and the token and shares them with every screen.
+  - The app screens are inside `Stack.Protected` and only open while there's a token.
+  - Every API request sends `Authorization: Bearer <token>`.
+- **Log out** (on Profile) clears the user, the token and the coursework list, and goes back to Log in. Back can't return into the app.
+- If the token expires, the API answers 401. The app logs you out and says why.
 
-- Welcome and Login use `router.replace`, so after logging in you can't go Back to them.
-- From My Coursework you can open an item's details, add a new item, or open your profile with the person icon at the top.
-- Saving an edit takes you back to Details. Deleting takes you back to the list.
-- Logging out from Profile clears the navigation history and goes to Login. The main screens are inside `Stack.Protected`, so they can't be opened again until you log in.
+**Coursework (all through the API)**
+- **List:** `GET /coursework` shows only your items.
+  - Counts for To do, In progress and Done.
+  - Search by title or course, and filter by status.
+  - Pull down to refresh.
+- **Details:** `GET /coursework/:id` loads the latest version, with a countdown, weight, status and notes.
+- **Add and edit:** `POST` and `PATCH` use the same form, checked with Zod in the app and again on the server.
+  - Server errors appear on the form, for example "You already have … in this course."
+- **Quick status button** on Details: To do → In progress → Done.
+- **Delete:** asks for confirmation first, then `DELETE /coursework/:id`.
+- Every change comes back from the database and updates the list, the details and the counts together. After restarting the app and the backend, everything is still there, including an empty list.
 
-**Working with coursework**
+**Feedback**
+- **Loading:** spinners while the list loads and on buttons while a request is running.
+- **Empty and no results:** "No coursework yet" for an empty list, and "No matching coursework" when a search finds nothing.
+- **Errors:** messages under each field for invalid input, and a clear message when the server can't be reached, with **Try again**.
+- **Success:** a green banner after adding, saving, deleting, changing status or creating an account.
 
-- The list shows each item's title, course, type, weight, due date and status, plus how many days are left. Anything due within 3 days (or overdue) is marked in red.
-- At the top there are counts for To do, In progress and Done.
-- You can search by title or course name, and filter by status.
-- The Details screen shows everything about one item, with a countdown to the due date.
-- Adding and editing use the same form. When editing, the form is already filled in with the current values.
-- Deleting asks for confirmation first.
-- There's a quick button on Details to move an item along: To do → In progress → Done.
-- Profile shows overall progress, counts for each status, and the next deadline.
+## API endpoints
 
-**Validation**
+| Method | Path | Auth | Purpose |
+|---|---|---|---|
+| `POST` | `/users` | No | Register |
+| `POST` | `/auth` | No | Log in → `{ token, user }` |
+| `GET` | `/users/me` | Bearer token | Logged-in user's profile |
+| `GET` | `/coursework` | Bearer token | My coursework (`?search=`, `?status=`) |
+| `GET` | `/coursework/:id` | Bearer token | One item (only if it's mine) |
+| `POST` | `/coursework` | Bearer token | Create |
+| `PATCH` | `/coursework/:id` | Bearer token | Update (only if it's mine) |
+| `DELETE` | `/coursework/:id` | Bearer token | Delete (only if it's mine) |
 
-I used Zod for the forms:
+Another user's item returns **403**. A missing item returns **404**, invalid input **400**, a duplicate email or title **409**, and a missing or expired token **401**. The backend README has the full details.
 
-- **Login:** the email has to be valid, and the password has to be at least 6 characters. If the format is fine but the details don't match the mock account, it says the email or password is incorrect.
-- **Add/Edit:**
-  - Title and course are required.
-  - The due date has to be a real date in `YYYY-MM-DD` format, so `2026-02-30` won't pass.
-  - The weight has to be a number from 0 to 100.
+## Database
 
-Each error shows up under its own field, and nothing is saved until the form is valid.
+One **User** has many **Coursework** items (`Coursework.userId` → `User.id`). Email is unique, and a user can't have two items with the same title in the same course.
 
-**Saving data**
-
-The whole list is saved with AsyncStorage under the key `studydeck:coursework`.
-
-- When the app starts, it loads the saved list and shows a spinner while it waits.
-- The sample data is only used if nothing has ever been saved. If you delete everything, the list stays empty after a restart.
-- Every change is saved first and only then shown on screen. So if saving fails, the app keeps the old data and shows an error message instead of pretending it worked.
-
-**Messages and empty states**
-
-- Different messages for "you have no coursework yet" and "nothing matches your search".
-- A loading spinner while saved data is being read.
-- A green message after adding, saving, deleting or changing status.
-- An error message (with a "Try again" button where it makes sense) if loading or saving fails.
-
-## How the code is organised
-
-```
-src/
-  app/            the screens (Expo Router routes only)
-    _layout.jsx   root Stack, shared state, loading and saving, login flag
-    index.jsx     Welcome
-    login.jsx     Login
-    coursework.jsx  My Coursework
-    details/[id].jsx  Details
-    add.jsx       Add
-    edit/[id].jsx Edit
-    profile.jsx   Profile and Log out
-  components/     reusable pieces (buttons, inputs, cards, the form, dialogs...)
-  constants/      colours, coursework types and statuses
-  context/        passes the shared state from the layout to the screens
-  data/           mock coursework and the mock user
-  storage/        AsyncStorage load and save
-  utils/          date helpers (days left, formatting)
-  validation/     Zod schemas
-docs/
-  screen-flow.png
-  screenshots/
-```
-
-The coursework list lives in `src/app/_layout.jsx`, the parent of all the screens. The add, edit and delete functions live there too, and are passed down to the screens through a context. So when I add or edit something, the list, the details and the counts all update together.
-
-Smaller pieces get their data through props. For example, `CourseworkCard` receives an `item` and an `onPress` callback, and the list screen decides what happens when a card is tapped. Things that only matter to one screen, like the search text, stay in that screen.
+![Database diagram](docs/database-diagram.png)
 
 ## Screen flow
 
 ![Screen flow](docs/screen-flow.png)
 
+## How the app code is organised
+
+```
+src/
+  app/                    screens (Expo Router routes only)
+    _layout.jsx           providers + Stack (protected screens need a token)
+    index.jsx             Welcome
+    register.jsx          Create account
+    login.jsx             Log in
+    coursework.jsx        My Coursework (list, search, filter)
+    details/[id].jsx      Details (status, edit, delete)
+    add.jsx, edit/[id].jsx
+    profile.jsx           Profile and Log out
+  api/
+    client.js             apiRequest: JSON, Bearer token, timeout, ApiError
+    authApi.js            POST /users, POST /auth
+    courseworkApi.js      coursework endpoints + label ↔ enum conversion
+  config/api.js           works out the API address (EXPO_PUBLIC_API_URL)
+  context/
+    AuthContext.jsx       logged-in user and token (Context API)
+    CourseworkContext.jsx the user's coursework from the API
+    FeedbackContext.jsx   success / error banners
+  components/             reusable UI (buttons, inputs, card, form, dialog…)
+  storage/preferences.js  remembers the last email (AsyncStorage)
+  validation/             Zod schemas for login, register and coursework
+  utils/dates.js          days left, formatting
+docs/                     diagrams and screenshots
+```
+
+Form values and errors stay inside each screen or form. The logged-in user and token are in `AuthContext`, and the coursework list is in `CourseworkContext`, so every screen shows the same data.
+
 ## Screenshots
 
-| Welcome | Login validation | Wrong credentials | My Coursework |
+| Welcome | Register errors | Passwords don't match | Email already used |
 |---|---|---|---|
-| ![](docs/screenshots/01-welcome.png) | ![](docs/screenshots/03-login-invalid.png) | ![](docs/screenshots/04-login-wrong-creds.png) | ![](docs/screenshots/05-list.png) |
+| ![](docs/screenshots/01-welcome.png) | ![](docs/screenshots/02-register-errors.png) | ![](docs/screenshots/03-register-mismatch.png) | ![](docs/screenshots/04-register-duplicate.png) |
 
-| Search | No results | Filter: Done | Details |
+| Log in after register | Wrong password | Empty list | Add |
 |---|---|---|---|
-| ![](docs/screenshots/06-search.png) | ![](docs/screenshots/07-no-results.png) | ![](docs/screenshots/08-filter-done.png) | ![](docs/screenshots/09-details.png) |
+| ![](docs/screenshots/05-login-after-register.png) | ![](docs/screenshots/06-login-wrong.png) | ![](docs/screenshots/07-empty-list.png) | ![](docs/screenshots/08-add-filled.png) |
 
-| Edit errors | After edit | Add item | After add |
+| Added | Duplicate title (from the API) | Details | Edit error |
 |---|---|---|---|
-| ![](docs/screenshots/11-edit-errors.png) | ![](docs/screenshots/12-details-after-edit.png) | ![](docs/screenshots/14-add-filled.png) | ![](docs/screenshots/15-list-after-add.png) |
+| ![](docs/screenshots/09-list-after-add.png) | ![](docs/screenshots/10-add-duplicate.png) | ![](docs/screenshots/11-details.png) | ![](docs/screenshots/12-edit-error.png) |
 
-| Delete confirmation | After delete | Profile | Empty list |
+| Saved | Status changed | Delete confirmation | After delete |
 |---|---|---|---|
-| ![](docs/screenshots/16-delete-confirm.png) | ![](docs/screenshots/17-list-after-delete.png) | ![](docs/screenshots/18-profile.png) | ![](docs/screenshots/21-empty-list.png) |
+| ![](docs/screenshots/13-details-after-edit.png) | ![](docs/screenshots/14-status-changed.png) | ![](docs/screenshots/15-delete-confirm.png) | ![](docs/screenshots/16-after-delete.png) |
+
+| Profile | Logged out | Seed account | Search |
+|---|---|---|---|
+| ![](docs/screenshots/17-profile.png) | ![](docs/screenshots/18-after-logout.png) | ![](docs/screenshots/19-seeded-list.png) | ![](docs/screenshots/20-search.png) |
+
+| No results | Filter | Second user (own data only) |
+|---|---|---|
+| ![](docs/screenshots/21-no-results.png) | ![](docs/screenshots/22-filter.png) | ![](docs/screenshots/23-second-user.png) |
 
 ## Known limitations
 
-- **Mock login only.** There's one hard-coded account and no real security. You also have to log in again every time the app restarts; your coursework stays saved.
-- **Typed due dates.** The date is typed in as `YYYY-MM-DD` instead of being picked from a calendar.
-- **No reminders or notifications** before deadlines.
-- **One phone only.** Everything is stored on the device itself, with no account sync. Connecting a backend is planned for the final project.
-- **No undo** after deleting. The confirmation dialog is the only safety net.
-- Course names are typed freely. The form suggests existing ones to keep them consistent.
+- **You log in again after restarting the app.** The token is kept in memory only, not saved on the phone. Your coursework is safe in the database.
+- **The backend runs locally,** so the phone must be able to reach the computer (same Wi-Fi, or a tunnel).
+- **Due dates are typed** as `YYYY-MM-DD` instead of picked from a calendar.
+- **No sharing** of coursework between users, no password reset, and no reminders before deadlines.
+- **No undo** after deleting. The confirmation dialog is the safeguard.
 
 ## How I used AI
 
-I completed the project using my own understanding and implementation of the concepts learned in class. I used AI as a supporting tool to help me understand certain concepts, clarify how specific parts of the code work, and troubleshoot error messages I encountered during development.
+> **Edit this section so it honestly describes how you used AI.**
 
-I personally worked on running and testing the application using Expo Go on my iPhone. During this process, I faced several technical issues, including Expo SDK compatibility, network connection problems, and difficulties logging in through the terminal. I worked through these issues to get the application running successfully.
+I used an AI assistant for this project. I gave it the final-project brief, my Project 1 app and the MyTasksAPI examples from class (parts 1–3). It wrote the first version of the backend (Express routes, Prisma schema, Zod validation, bcrypt and JWT, ownership checks, seed and demo scripts) and the changes that connect the app to the API (API client, Auth and Coursework contexts, register screen, updated screens), plus the diagrams and a draft of this README.
 
-I also reviewed the code carefully to understand how everything works, particularly the reusable components and their props, how tasks are added, edited, and deleted from the list, and how data is stored and retrieved using AsyncStorage.
+I then set up Supabase, ran the backend and the app myself, and tested everything on my iPhone in Expo Go. [Add what you changed, fixed or learned yourself.]
 
 ## Submitted version
 
-Final submitted commit: **`685a4cb1a0f730a03638ba723afb73069790c80d`** (tagged `v1.0-submission`)
-
-The submitted ZIP contains this version of the project, without `node_modules` or `.expo`. The commits after it only update this section of the README.
+Final submitted commit: **`<commit hash>`** (tagged `v2.0-final`)
