@@ -3,12 +3,14 @@ import { StyleSheet, Text, View } from "react-native";
 import AppButton from "../components/AppButton";
 import AppScreen from "../components/AppScreen";
 import colors from "../constants/colors";
+import { useAuth } from "../context/AuthContext";
 import { useCoursework } from "../context/CourseworkContext";
-import MOCK_USER from "../data/mockUser";
 import { formatDate, getDueLabel } from "../utils/dates";
 
 export default function ProfileScreen() {
-    const { coursework, logOut } = useCoursework();
+    const { coursework } = useCoursework();
+    // The logged-in user comes from AuthContext (returned by POST /auth)
+    const { user, logOut } = useAuth();
 
     const total = coursework.length;
     const doneCount = coursework.filter((item) => item.status === "Done").length;
@@ -28,18 +30,19 @@ export default function ProfileScreen() {
             router.dismissAll();
         }
         router.replace("/login");
-        logOut(); // the app screens are now protected again
+        // Clears the user and token in AuthContext; CourseworkContext then
+        // clears the list, and the app screens are protected again.
+        logOut();
     }
 
     return (
         <AppScreen>
             <View style={styles.header}>
                 <View style={styles.avatar}>
-                    <Text style={styles.avatarText}>{MOCK_USER.name.charAt(0)}</Text>
+                    <Text style={styles.avatarText}>{(user?.name ?? "?").charAt(0).toUpperCase()}</Text>
                 </View>
-                <Text style={styles.name}>{MOCK_USER.name}</Text>
-                <Text style={styles.detail}>{MOCK_USER.email}</Text>
-                <Text style={styles.detail}>{MOCK_USER.university}</Text>
+                <Text style={styles.name}>{user?.name}</Text>
+                <Text style={styles.detail}>{user?.email}</Text>
             </View>
 
             <Text style={styles.section}>Progress</Text>
