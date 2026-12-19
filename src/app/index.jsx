@@ -8,9 +8,13 @@ import colors from "../constants/colors";
 // Welcome (entry) screen.
 export default function WelcomeScreen() {
 
+    // push so Back returns here from Log in / Create account
     function openLogin() {
-        // replace (not push) so Back cannot return to the welcome screen.
-        router.replace("/login");
+        router.push("/login");
+    }
+
+    function openRegister() {
+        router.push("/register");
     }
 
     return (
@@ -30,7 +34,8 @@ export default function WelcomeScreen() {
                 <Point icon="checkmark-done-outline" text="Track work from To do to Done" />
             </View>
 
-            <AppButton text="Get started" onPress={openLogin} />
+            <AppButton text="Log in" onPress={openLogin} />
+            <AppButton text="Create an account" onPress={openRegister} variant="secondary" />
         </AppScreen>
     );
 }
